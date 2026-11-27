@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { parseJsonResponse } from '../utils/api.js';
 
 export default function SignUpForm({ onSignupSuccess, onLog }) {
   const [identifier, setIdentifier] = useState('');
@@ -16,7 +17,7 @@ export default function SignUpForm({ onSignupSuccess, onLog }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ identifier, surname, dateOfBirth, passcode })
       });
-      const data = await res.json();
+      const data = await parseJsonResponse(res);
 
       if (!res.ok) {
         onLog(`Sign-up failed (${res.status}): ${data.message}`, 'danger');

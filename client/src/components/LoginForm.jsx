@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+import { parseJsonResponse } from '../utils/api.js';
 
 export default function LoginForm({
   initialIdentifier,
   initialPasscode,
+  detectedDevice,
   selectedDevice,
   onDeviceChange,
   onLoginSuccess,
@@ -27,7 +29,7 @@ export default function LoginForm({
           deviceName: selectedDevice.name
         })
       });
-      const data = await res.json();
+      const data = await parseJsonResponse(res);
 
       if (res.status === 423) {
         onLog(`ACCOUNT BLOCKED FOR 1 HOUR: ${data.message}`, 'danger');
@@ -67,7 +69,7 @@ export default function LoginForm({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ identifier })
       });
-      const chalData = await chalRes.json();
+      const chalData = await parseJsonResponse(chalRes);
 
       if (chalRes.status === 423) {
         onLockout(chalData.remainingSeconds || 3600);
@@ -89,7 +91,7 @@ export default function LoginForm({
           deviceName: selectedDevice.name
         })
       });
-      const verifyData = await verifyRes.json();
+      const verifyData = await parseJsonResponse(verifyRes);
 
       if (!verifyRes.ok) throw new Error(verifyData.message);
 
@@ -114,30 +116,32 @@ export default function LoginForm({
       </div>
 
       <div className="form-group">
-        <label>Active Simulated Device</label>
-        <div style={{ display: 'flex', gap: '10px' }}>
+        <label>Detected Device</label>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
             <input
               type="radio"
               name="simDevice"
-              value="DEVICE_A"
-              checked={selectedDevice.id === 'DEVICE_A'}
-              onChange={() => onDeviceChange({ id: 'DEVICE_A', name: 'iPhone 15 (Device A)' })}
+              value={detectedDevice.id}
+              checked={selectedDevice.id === detectedDevice.id}
+              onChange={() => onDeviceChange(detectedDevice)}
             />
-            Device A (iPhone 15)
+            {detectedDevice.name} (Auto-detected)
           </label>
           <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
             <input
               type="radio"
               name="simDevice"
-              value="DEVICE_B"
-              checked={selectedDevice.id === 'DEVICE_B'}
-              onChange={() => onDeviceChange({ id: 'DEVICE_B', name: 'MacBook Chrome (Device B)' })}
+              value="SIMULATED_DEVICE_2"
+              checked={selectedDevice.id === 'SIMULATED_DEVICE_2'}
+              onChange={() => onDeviceChange({ id: 'SIMULATED_DEVICE_2', name: 'Simulated 2nd Device' })}
             />
-            Device B (MacBook Chrome)
+            Simulated 2nd Device (for testing single-device revocation)
           </label>
         </div>
-        <div className="hint">Switch device to test Single Active Device revocation!</div>
+        <div className="hint">
+          Device ID: <code>{selectedDevice.id.slice(0, 12)}</code> — opening another browser/incognito window also auto-detects a separate device.
+        </div>
       </div>
 
       <div className="form-group">

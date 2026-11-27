@@ -1,47 +1,50 @@
 import React from 'react';
 
-export default function DeviceSimulator({ activeDeviceId }) {
+export default function DeviceSimulator({ activeDeviceId, detectedDevice, selectedDevice }) {
+  const isCurrentActive = activeDeviceId && activeDeviceId === detectedDevice?.id;
+  const isSecondActive = activeDeviceId && activeDeviceId === 'SIMULATED_DEVICE_2';
+
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '20px' }}>
       <div style={{
-        background: activeDeviceId === 'DEVICE_A' ? 'rgba(16, 185, 129, 0.1)' : 'var(--bg-input)',
-        border: `1px solid ${activeDeviceId === 'DEVICE_A' ? '#10b981' : 'var(--border-color)'}`,
+        background: isCurrentActive ? 'rgba(16, 185, 129, 0.1)' : 'var(--bg-input)',
+        border: `1px solid ${isCurrentActive ? '#10b981' : 'var(--border-color)'}`,
         padding: '14px',
         borderRadius: '8px'
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-          <div>
-            <strong>Device A</strong>
-            <p style={{ fontSize: '11px', color: 'var(--text-muted)' }}>iPhone 15</p>
-          </div>
+        <div style={{ marginBottom: '6px' }}>
+          <strong>This Device (Auto)</strong>
+          <p style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+            {detectedDevice?.name || 'Detecting...'}
+          </p>
         </div>
         <div style={{
           fontSize: '12px',
           fontWeight: 600,
-          color: activeDeviceId === 'DEVICE_A' ? '#34d399' : '#9ca3af'
+          color: isCurrentActive ? '#34d399' : '#9ca3af'
         }}>
-          {activeDeviceId === 'DEVICE_A' ? '● ACTIVE SESSION' : 'Offline / Revoked'}
+          {isCurrentActive ? 'ACTIVE SESSION' : 'Offline / Revoked'}
         </div>
       </div>
 
       <div style={{
-        background: activeDeviceId === 'DEVICE_B' ? 'rgba(16, 185, 129, 0.1)' : 'var(--bg-input)',
-        border: `1px solid ${activeDeviceId === 'DEVICE_B' ? '#10b981' : 'var(--border-color)'}`,
+        background: isSecondActive ? 'rgba(16, 185, 129, 0.1)' : 'var(--bg-input)',
+        border: `1px solid ${isSecondActive ? '#10b981' : 'var(--border-color)'}`,
         padding: '14px',
         borderRadius: '8px'
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-          <div>
-            <strong>Device B</strong>
-            <p style={{ fontSize: '11px', color: 'var(--text-muted)' }}>MacBook Chrome</p>
-          </div>
+        <div style={{ marginBottom: '6px' }}>
+          <strong>2nd Device</strong>
+          <p style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+            {selectedDevice?.id === 'SIMULATED_DEVICE_2' ? selectedDevice.name : 'Simulated / Other Browser'}
+          </p>
         </div>
         <div style={{
           fontSize: '12px',
           fontWeight: 600,
-          color: activeDeviceId === 'DEVICE_B' ? '#34d399' : '#9ca3af'
+          color: isSecondActive ? '#34d399' : '#9ca3af'
         }}>
-          {activeDeviceId === 'DEVICE_B' ? '● ACTIVE SESSION' : 'Offline / Revoked'}
+          {isSecondActive ? 'ACTIVE SESSION' : 'Offline / Revoked'}
         </div>
       </div>
     </div>

@@ -3,13 +3,16 @@ import SignUpForm from './components/SignUpForm.jsx';
 import LoginForm from './components/LoginForm.jsx';
 import DeviceSimulator from './components/DeviceSimulator.jsx';
 import LockoutBanner from './components/LockoutBanner.jsx';
+import { parseJsonResponse } from './utils/api.js';
+import { detectCurrentDevice } from './utils/device.js';
 
 export default function App() {
+  const [detectedDevice] = useState(() => detectCurrentDevice());
   const [activeTab, setActiveTab] = useState('signup');
   const [token, setToken] = useState(null);
   const [user, setUser] = useState(null);
   const [activeDevice, setActiveDevice] = useState(null);
-  const [selectedDevice, setSelectedDevice] = useState({ id: 'DEVICE_A', name: 'iPhone 15 (Device A)' });
+  const [selectedDevice, setSelectedDevice] = useState(detectedDevice);
   const [remainingLockoutSecs, setRemainingLockoutSecs] = useState(0);
   const [logs, setLogs] = useState(['System ready. MERN Stack + Docker architecture loaded.']);
 
@@ -65,7 +68,7 @@ export default function App() {
       const res = await fetch('/api/user/profile', {
         headers: { Authorization: `Bearer ${token}` }
       });
-      const data = await res.json();
+      const data = await parseJsonResponse(res);
 
       if (res.status === 401 && data.code === 'DEVICE_SUPERSEDED') {
         addLog(`401 SESSION REVOKED: ${data.message}`, 'danger');
@@ -85,6 +88,45 @@ export default function App() {
       alert(`Valid Active Session!\nDevice: ${data.currentSession.deviceName}`);
     } catch (err) {
       addLog(`API error: ${err.message}`, 'danger');
+    }
+  };
+
+  const handleEnrollFaceId = async () => {
+    if (!token) {
+      alert('Please log in first.');
+      return;
+    }
+
+    addLog(`Enrolling Face ID biometric credential on ${selectedDevice.name}...`, 'info');
+    try {
+      const chalRes = await fetch('/api/auth/biometrics/register-challenge', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const chalData = await parseJsonResponse(chalRes);
+      if (!chalRes.ok) throw new Error(chalData.message || 'Failed to get challenge');
+
+      const credentialId = `faceid-${user.id}-${selectedDevice.id}`;
+      const verifyRes = await fetch('/api/auth/biometrics/register-verify', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          challenge: chalData.challenge,
+          credentialId,
+          publicKey: `pub-${credentialId}`,
+          deviceName: `${selectedDevice.name} Face ID`
+        })
+      });
+      const verifyData = await parseJsonResponse(verifyRes);
+      if (!verifyRes.ok) throw new Error(verifyData.message || 'Biometric enrollment failed');
+
+      addLog(`Face ID enrolled (${verifyData.credentialId}). You can now log in with Face ID!`, 'success');
+      alert('Face ID enrolled! You can now use "Login with Face ID" on the Login tab.');
+    } catch (err) {
+      addLog(`Face ID Enrollment Error: ${err.message}`, 'danger');
     }
   };
 
@@ -151,6 +193,7 @@ export default function App() {
             <LoginForm
               initialIdentifier={prefilledId}
               initialPasscode={prefilledPasscode}
+              detectedDevice={detectedDevice}
               selectedDevice={selectedDevice}
               onDeviceChange={setSelectedDevice}
               onLoginSuccess={handleLoginSuccess}
@@ -174,6 +217,9 @@ export default function App() {
                     <button className="btn btn-outline" onClick={testProtectedAPI}>
                       Test Protected API
                     </button>
+                    <button className="btn btn-secondary" onClick={handleEnrollFaceId}>
+                      Enroll Face ID
+                    </button>
                     <button className="btn btn-danger" onClick={handleLogout}>
                       Logout
                     </button>
@@ -191,7 +237,11 @@ export default function App() {
         {/* Right Column: Multi-Device Sentinel & Log Stream */}
         <section className="card">
           <h3 style={{ marginBottom: '14px', fontSize: '16px' }}>Live Multi-Device Sentinel</h3>
-          <DeviceSimulator activeDeviceId={activeDevice} />
+          <DeviceSimulator
+            activeDeviceId={activeDevice}
+            detectedDevice={detectedDevice}
+            selectedDevice={selectedDevice}
+          />
 
           <div style={{ marginBottom: '16px', background: 'rgba(31, 41, 55, 0.4)', padding: '12px', borderRadius: '8px', fontSize: '12px', color: 'var(--text-muted)' }}>
             <p><strong>Device Rule:</strong> Only one device can hold an active session. Logging in from Device B immediately terminates Device A.</p>
